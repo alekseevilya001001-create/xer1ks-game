@@ -1,0 +1,1648 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>xer1ks-game — 3D Срыв урока</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Three.js r128 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- Шрифты Orbitron и Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            min-height: 100%;
+            background-color: #000000;
+            color: #f8fafc;
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+        }
+
+        .font-gaming {
+            font-family: 'Orbitron', sans-serif;
+        }
+
+        /* ==================== ЗАСТАВКА (SPLASH SCREEN) ==================== */
+        #splashScreen {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            background-color: #000000;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            opacity: 1;
+            transform: scale(1);
+            transition: opacity 0.55s cubic-bezier(0.4, 0, 0.2, 1),
+                        transform 0.55s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        #splashScreen.splash-fading {
+            opacity: 0;
+            transform: scale(1.04);
+            pointer-events: none;
+        }
+
+        .title-glow {
+            text-shadow:
+                0 0 12px rgba(59, 130, 246, 0.85),
+                0 0 32px rgba(37, 99, 235, 0.65),
+                0 0 64px rgba(29, 78, 216, 0.45);
+            animation: titleFloat 4s ease-in-out infinite;
+        }
+
+        @keyframes titleFloat {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-7px); }
+        }
+
+        .bottom-gradient-bar {
+            background: linear-gradient(
+                180deg,
+                rgba(0, 0, 0, 0) 0%,
+                rgba(8, 20, 56, 0.68) 45%,
+                rgba(29, 78, 216, 0.92) 85%,
+                rgba(59, 130, 246, 1) 100%
+            );
+            background-size: 100% 180%;
+            animation: gradientBreath 4.5s ease-in-out infinite;
+        }
+
+        @keyframes gradientBreath {
+            0%, 100% { background-position: 0% 20%; opacity: 0.92; }
+            50% { background-position: 0% 90%; opacity: 1; }
+        }
+
+        .bottom-accent-line {
+            background: linear-gradient(90deg, transparent, #93c5fd, #3b82f6, #93c5fd, transparent);
+            background-size: 200% 100%;
+            animation: shimmerLine 2.8s linear infinite;
+        }
+
+        @keyframes shimmerLine {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+
+        .pulse-hint {
+            animation: softPulse 2s ease-in-out infinite;
+        }
+
+        @keyframes softPulse {
+            0%, 100% { opacity: 0.55; transform: scale(0.98); }
+            50% { opacity: 1; transform: scale(1.02); }
+        }
+
+        /* ==================== КОСМИЧЕСКАЯ КНОПКА УЛЬТРА ХАРДКОР ==================== */
+        .cosmic-btn {
+            position: relative;
+            overflow: hidden;
+            background:
+                radial-gradient(circle at 20% 20%, rgba(168, 85, 247, 0.58), transparent 45%),
+                radial-gradient(circle at 80% 75%, rgba(56, 189, 248, 0.48), transparent 48%),
+                radial-gradient(circle at 50% 50%, rgba(236, 72, 153, 0.28), transparent 60%),
+                linear-gradient(135deg, #09031a 0%, #160a38 50%, #05020f 100%);
+            border: 1px solid rgba(192, 132, 252, 0.65);
+            box-shadow: 0 0 26px rgba(139, 92, 246, 0.42), inset 0 0 22px rgba(56, 189, 248, 0.22);
+            transition: transform 0.25s ease, box-shadow 0.25s ease;
+            animation: cosmicPulse 3.2s ease-in-out infinite alternate;
+        }
+
+        @keyframes cosmicPulse {
+            from { box-shadow: 0 0 20px rgba(139, 92, 246, 0.35), inset 0 0 18px rgba(56, 189, 248, 0.18); }
+            to { box-shadow: 0 0 36px rgba(168, 85, 247, 0.68), 0 0 54px rgba(56, 189, 248, 0.28), inset 0 0 26px rgba(192, 132, 252, 0.32); }
+        }
+
+        .cosmic-btn:hover {
+            transform: translateY(-2px) scale(1.01);
+        }
+
+        .cosmic-stars {
+            position: absolute;
+            inset: 0;
+            background-image:
+                radial-gradient(1.5px 1.5px at 15% 25%, #fff 90%, transparent),
+                radial-gradient(1px 1px at 32% 72%, #e0f2fe 90%, transparent),
+                radial-gradient(2px 2px at 48% 18%, #f5d0fe 90%, transparent),
+                radial-gradient(1px 1px at 66% 58%, #fff 90%, transparent),
+                radial-gradient(1.5px 1.5px at 82% 30%, #bae6fd 90%, transparent),
+                radial-gradient(1px 1px at 90% 80%, #fff 90%, transparent),
+                radial-gradient(1.2px 1.2px at 24% 88%, #c4b5fd 90%, transparent),
+                radial-gradient(1.5px 1.5px at 74% 12%, #fff 90%, transparent);
+            animation: twinkleStars 3s ease-in-out infinite alternate;
+            pointer-events: none;
+        }
+
+        @keyframes twinkleStars {
+            0% { opacity: 0.45; transform: scale(1); }
+            100% { opacity: 1; transform: scale(1.03); }
+        }
+
+        .cosmic-orbit {
+            position: absolute;
+            inset: -40% -20%;
+            border: 1px dashed rgba(192, 132, 252, 0.38);
+            border-radius: 50%;
+            animation: orbitSpin 12s linear infinite;
+            pointer-events: none;
+        }
+
+        @keyframes orbitSpin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        /* ==================== 3D CANVAS И HUD ==================== */
+        #classroomCanvasContainer {
+            position: fixed;
+            inset: 0;
+            z-index: 10;
+            background: #0f172a;
+        }
+
+        #classroomCanvasContainer canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        .glass-hud {
+            background: rgba(15, 23, 42, 0.68);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(148, 163, 184, 0.28);
+        }
+
+        .action-btn {
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.12s ease, border-color 0.2s ease, background-color 0.2s ease;
+        }
+
+        .action-btn:active:not(:disabled) {
+            transform: scale(0.95);
+        }
+
+        .action-btn:disabled {
+            cursor: not-allowed;
+        }
+
+        .cooldown-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(2, 6, 23, 0.84);
+            backdrop-filter: blur(2px);
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .float-pop {
+            animation: floatPopAnim 0.9s ease-out forwards;
+            pointer-events: none;
+        }
+
+        @keyframes floatPopAnim {
+            0% { opacity: 1; transform: translate(-50%, 0) scale(0.92); }
+            50% { opacity: 1; transform: translate(-50%, -28px) scale(1.12); }
+            100% { opacity: 0; transform: translate(-50%, -56px) scale(0.95); }
+        }
+    </style>
+</head>
+<body class="bg-black text-slate-100 antialiased">
+
+    <!-- ==================== 1. ЭКРАН-ЗАСТАВКА (SPLASH SCREEN) ==================== -->
+    <div id="splashScreen"
+         role="button"
+         tabindex="0"
+         aria-label="Нажми на экран, чтобы начать"
+         onclick="dismissSplash()"
+         class="overflow-hidden">
+
+        <div class="h-24 w-full flex-shrink-0"></div>
+
+        <!-- Центр: логотип xer1ks-game с синим неоновым свечением -->
+        <div class="flex flex-col items-center justify-center px-6 text-center z-10 pointer-events-none">
+            <h1 class="font-gaming title-glow text-4xl sm:text-6xl md:text-7xl lg:text-8xl font-black tracking-wider text-white">
+                xer1ks<span class="text-blue-500">-</span>game
+            </h1>
+            <div class="mt-4 h-[2px] w-28 sm:w-44 bg-gradient-to-r from-transparent via-blue-500 to-transparent opacity-85 rounded-full"></div>
+            <p class="mt-4 text-xs sm:text-sm uppercase tracking-[0.3em] text-blue-300/80 font-semibold">
+                3D · Срыв урока
+            </p>
+        </div>
+
+        <!-- Низ: градиент с чёрного на синий + подпись -->
+        <div class="bottom-gradient-bar relative w-full h-44 sm:h-52 flex flex-col items-center justify-end pb-8 sm:pb-12 px-4 pointer-events-none">
+            <p class="pulse-hint text-sm sm:text-base md:text-lg font-medium tracking-widest uppercase text-blue-100 text-center drop-shadow-md">
+                Нажми на экран, чтобы начать
+            </p>
+            <div class="bottom-accent-line absolute bottom-0 left-0 right-0 h-[3px]"></div>
+        </div>
+    </div>
+
+    <!-- ==================== ОСНОВНОЕ ПРИЛОЖЕНИЕ (МЕНЮ И УРОВНИ) ==================== -->
+    <div id="appRoot" class="relative min-h-screen w-full flex flex-col bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-blue-950/35 via-slate-950 to-black z-20">
+
+        <header class="w-full max-w-5xl mx-auto px-4 pt-4 pb-2 flex items-center justify-between gap-3">
+            <button id="homeLogoBtn" type="button" class="flex items-center gap-2 text-left group cursor-pointer">
+                <span class="font-gaming text-lg sm:text-xl font-black tracking-wide text-white group-hover:text-blue-400 transition-colors">
+                    xer1ks<span class="text-blue-500">-</span>game
+                </span>
+            </button>
+
+            <div class="flex items-center gap-2 flex-wrap justify-end">
+                <button id="replaySplashBtn" type="button"
+                        class="px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-900/80 hover:bg-slate-800 border border-slate-700/80 text-slate-300 transition cursor-pointer">
+                    Заставка
+                </button>
+                <button id="resetProgressBtn" type="button"
+                        class="px-3 py-1.5 rounded-xl text-xs font-medium bg-red-950/40 hover:bg-red-900/60 border border-red-800/50 text-red-300 transition cursor-pointer">
+                    Сброс прогресса
+                </button>
+            </div>
+        </header>
+
+        <main class="flex-1 w-full max-w-5xl mx-auto px-4 py-4 sm:py-6 flex flex-col justify-center">
+
+            <!-- 2. ГЛАВНОЕ МЕНЮ -->
+            <section id="menuView" class="space-y-6 sm:space-y-8">
+                <div class="text-center space-y-2">
+                    <h2 class="font-gaming text-2xl sm:text-4xl font-black tracking-wide text-white">
+                        3D Срыв урока
+                    </h2>
+                    <p class="text-sm sm:text-base text-slate-400 max-w-xl mx-auto">
+                        Полноценный 3D-класс! Сорви урок до звонка, пока учитель не смотрит. Пройди 5 уровней на «Легко», чтобы открыть «Средне», и 5 на «Средне», чтобы открыть «Хардкор».
+                    </p>
+                </div>
+
+                <!-- 3 основные карточки сложности -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
+
+                    <!-- ЛЕГКО -->
+                    <button id="diffEasyBtn" type="button"
+                            class="text-left p-5 sm:p-6 rounded-3xl bg-gradient-to-br from-emerald-950/60 via-slate-950 to-slate-950 border border-emerald-500/40 hover:border-emerald-400 hover:-translate-y-1 transition-all shadow-lg shadow-emerald-950/30 cursor-pointer flex flex-col justify-between gap-4">
+                        <div class="space-y-2">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+                                    Открыто
+                                </span>
+                                <span id="easyProgressBadge" class="font-gaming text-sm font-bold text-emerald-300">0/5</span>
+                            </div>
+                            <h3 class="font-gaming text-xl sm:text-2xl font-black text-white">ЛЕГКО</h3>
+                            <p class="text-xs sm:text-sm text-slate-400">
+                                Учитель редко оборачивается. Отличный режим для разминки.
+                            </p>
+                        </div>
+                        <div class="space-y-1.5">
+                            <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
+                                <div id="easyProgressBar" class="h-full bg-gradient-to-r from-emerald-500 to-teal-400 transition-all duration-500" style="width: 0%"></div>
+                            </div>
+                            <div class="text-xs text-emerald-300 font-medium">Выбрать уровень →</div>
+                        </div>
+                    </button>
+
+                    <!-- СРЕДНЕ -->
+                    <button id="diffMediumBtn" type="button"
+                            class="text-left p-5 sm:p-6 rounded-3xl bg-gradient-to-br from-amber-950/60 via-slate-950 to-slate-950 border border-amber-500/40 hover:border-amber-400 hover:-translate-y-1 transition-all shadow-lg shadow-amber-950/30 disabled:opacity-65 disabled:hover:translate-y-0 disabled:cursor-not-allowed cursor-pointer flex flex-col justify-between gap-4">
+                        <div class="space-y-2">
+                            <div class="flex items-center justify-between gap-2">
+                                <span id="mediumStatusPill" class="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-800 text-slate-300 border border-slate-700">
+                                    🔒 Нужно 5/5 Легко
+                                </span>
+                                <span id="mediumProgressBadge" class="font-gaming text-sm font-bold text-amber-400">0/5</span>
+                            </div>
+                            <h3 class="font-gaming text-xl sm:text-2xl font-black text-white">СРЕДНЕ</h3>
+                            <p class="text-xs sm:text-sm text-slate-400">
+                                Учитель чаще проверяет класс, а шкала палева растёт быстрее.
+                            </p>
+                        </div>
+                        <div class="space-y-1.5">
+                            <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
+                                <div id="mediumProgressBar" class="h-full bg-gradient-to-r from-amber-500 to-orange-400 transition-all duration-500" style="width: 0%"></div>
+                            </div>
+                            <div id="mediumActionHint" class="text-xs text-slate-400 font-medium">Заблокировано</div>
+                        </div>
+                    </button>
+
+                    <!-- ХАРДКОР (ОБЫЧНЫЙ — КРАСНЫЙ/ОГНЕННЫЙ СТИЛЬ) -->
+                    <button id="diffHardcoreBtn" type="button"
+                            class="text-left p-5 sm:p-6 rounded-3xl bg-gradient-to-br from-red-950/70 via-orange-950/30 to-slate-950 border border-red-500/50 hover:border-red-400 hover:-translate-y-1 transition-all shadow-lg shadow-red-950/40 disabled:opacity-65 disabled:hover:translate-y-0 disabled:cursor-not-allowed cursor-pointer flex flex-col justify-between gap-4">
+                        <div class="space-y-2">
+                            <div class="flex items-center justify-between gap-2">
+                                <span id="hardcoreStatusPill" class="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-800 text-slate-300 border border-slate-700">
+                                    🔒 Нужно 5/5 Средне
+                                </span>
+                                <span id="hardcoreProgressBadge" class="font-gaming text-sm font-bold text-red-400">0/5</span>
+                            </div>
+                            <h3 class="font-gaming text-xl sm:text-2xl font-black text-white">🔥 ХАРДКОР</h3>
+                            <p class="text-xs sm:text-sm text-slate-400">
+                                Жёсткий таймер, быстрые проверки и минимум права на ошибку.
+                            </p>
+                        </div>
+                        <div class="space-y-1.5">
+                            <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
+                                <div id="hardcoreProgressBar" class="h-full bg-gradient-to-r from-red-600 via-orange-500 to-amber-400 transition-all duration-500" style="width: 0%"></div>
+                            </div>
+                            <div id="hardcoreActionHint" class="text-xs text-slate-400 font-medium">Заблокировано</div>
+                        </div>
+                    </button>
+                </div>
+
+                <!-- СЕКРЕТНЫЙ УЛЬТРА ХАРДКОР (ПОЛНОСТЬЮ СКРЫТ ДО 5/5 НА ОБЫЧНОМ ХАРДКОРЕ) -->
+                <div id="ultraHardcoreContainer" class="hidden max-w-2xl mx-auto" style="display: none;">
+                    <button id="diffUltraHardcoreBtn" type="button"
+                            class="cosmic-btn w-full text-left p-6 sm:p-7 rounded-3xl flex flex-col justify-between gap-4 cursor-pointer">
+                        <span class="cosmic-stars"></span>
+                        <span class="cosmic-orbit"></span>
+                        <div class="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                            <div class="space-y-1.5">
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-purple-500/30 text-purple-100 border border-purple-300/60">
+                                        ✨ СЕКРЕТНО · ОТКРЫТО
+                                    </span>
+                                    <span id="ultraHardcoreProgressBadge" class="font-gaming text-sm font-bold text-sky-300">0/5</span>
+                                </div>
+                                <h3 class="font-gaming text-2xl sm:text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-purple-200 via-sky-200 to-pink-200">
+                                    УЛЬТРА ХАРДКОР
+                                </h3>
+                                <p class="text-xs sm:text-sm text-purple-100/85 max-w-md">
+                                    Космический режим. Практически невозможно пройти: молниеносные проверки и безжалостный таймер.
+                                </p>
+                            </div>
+                            <div class="sm:text-right space-y-2 min-w-[140px]">
+                                <div class="w-full h-2.5 rounded-full bg-black/60 border border-purple-500/40 overflow-hidden">
+                                    <div id="ultraHardcoreProgressBar" class="h-full bg-gradient-to-r from-purple-500 via-pink-500 to-sky-400 transition-all duration-500" style="width: 0%"></div>
+                                </div>
+                                <div class="text-xs text-sky-300 font-semibold">Войти в космос →</div>
+                            </div>
+                        </div>
+                    </button>
+                </div>
+            </section>
+
+            <!-- 3. ВЫБОР УРОВНЯ -->
+            <section id="levelsView" class="hidden space-y-6">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <button id="backToMenuBtn" type="button"
+                            class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-sm font-medium text-slate-200 transition cursor-pointer">
+                        ← К сложностям
+                    </button>
+                    <div id="currentDiffBadge" class="font-gaming px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold tracking-wider uppercase border">
+                        ЛЕГКО
+                    </div>
+                </div>
+
+                <div class="text-center sm:text-left">
+                    <h2 class="font-gaming text-2xl sm:text-3xl font-black text-white">Выбери урок</h2>
+                    <p class="text-sm text-slate-400 mt-1">Пройди все 5 разных уроков, чтобы полностью закрыть эту сложность.</p>
+                </div>
+
+                <div id="levelsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4"></div>
+            </section>
+        </main>
+    </div>
+
+    <!-- ==================== 4. ПОЛНОЭКРАННАЯ 3D-ИГРА ==================== -->
+    <div id="gameView" class="hidden fixed inset-0 z-30">
+        <!-- Полноценный 3D-класс (Three.js) -->
+        <div id="classroomCanvasContainer"></div>
+
+        <!-- Всплывающие эффекты текста -->
+        <div id="floatFxLayer" class="pointer-events-none fixed inset-0 z-40 overflow-hidden"></div>
+
+        <!-- Верхний HUD поверх 3D-класса -->
+        <div class="fixed top-0 left-0 right-0 z-40 p-3 sm:p-4 pointer-events-none">
+            <div class="max-w-6xl mx-auto flex flex-col gap-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="glass-hud rounded-2xl px-3 py-2 flex items-center gap-2.5 pointer-events-auto">
+                        <button id="exitGameBtn" type="button"
+                                class="px-2.5 py-1 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-xs font-medium text-slate-200 transition cursor-pointer">
+                            ← Меню
+                        </button>
+                        <button id="restartGameBtn" type="button"
+                                class="px-2.5 py-1 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-xs font-medium text-slate-200 transition cursor-pointer">
+                            ↻
+                        </button>
+                        <div class="leading-tight pr-1">
+                            <div id="gameLevelTitle" class="font-gaming text-xs sm:text-sm font-bold text-white">1. Математика</div>
+                            <div id="gameDiffLabel" class="text-[11px] text-slate-300">Легко</div>
+                        </div>
+                    </div>
+
+                    <div id="teacherStatusBadge" class="glass-hud rounded-2xl px-3.5 py-2 flex items-center gap-2 border-emerald-400/50">
+                        <span id="teacherStatusEmoji" class="text-lg">🧑‍🏫</span>
+                        <span id="teacherStatusText" class="font-gaming text-xs sm:text-sm font-bold text-emerald-300 uppercase tracking-wide">
+                            Пишет у доски
+                        </span>
+                    </div>
+
+                    <div class="glass-hud rounded-2xl px-3.5 py-2 flex items-center gap-2">
+                        <span class="text-[11px] text-slate-300 uppercase tracking-wider">Время</span>
+                        <span id="timerDisplay" class="font-gaming text-base sm:text-xl font-black text-sky-300 tabular-nums">45.0</span>
+                    </div>
+                </div>
+
+                <!-- Компактные шкалы Срыва и Внимания -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <div class="glass-hud rounded-xl px-3 py-1.5 space-y-1">
+                        <div class="flex items-center justify-between text-[11px] font-semibold">
+                            <span class="text-sky-300">💥 Срыв урока</span>
+                            <span id="chaosValueText" class="font-gaming text-sky-200">0%</span>
+                        </div>
+                        <div class="w-full h-2.5 rounded-full bg-slate-950/80 overflow-hidden">
+                            <div id="chaosBar" class="h-full bg-gradient-to-r from-blue-600 via-sky-400 to-cyan-300 transition-all duration-150 rounded-full" style="width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <div class="glass-hud rounded-xl px-3 py-1.5 space-y-1">
+                        <div class="flex items-center justify-between text-[11px] font-semibold">
+                            <span class="text-red-300">👀 Ярость / Внимание учителя</span>
+                            <span id="suspicionValueText" class="font-gaming text-red-200">0%</span>
+                        </div>
+                        <div class="w-full h-2.5 rounded-full bg-slate-950/80 overflow-hidden">
+                            <div id="suspicionBar" class="h-full bg-gradient-to-r from-amber-500 via-orange-500 to-red-500 transition-all duration-150 rounded-full" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Нижний HUD с кнопками срыва урока (КД 1.0–2.0 сек) -->
+        <div class="fixed bottom-0 left-0 right-0 z-40 p-2.5 sm:p-4 pointer-events-none">
+            <div class="max-w-5xl mx-auto">
+                <div id="actionsGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 sm:gap-2.5 pointer-events-auto">
+                    <!-- Рендерится из JS -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== МОДАЛЬНОЕ ОКНО ==================== -->
+    <div id="modalBackdrop" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="w-full max-w-md rounded-3xl bg-slate-950 border border-slate-700 p-6 sm:p-8 text-center space-y-5 shadow-2xl">
+            <div id="modalIcon" class="text-5xl">🎉</div>
+            <div class="space-y-1.5">
+                <h3 id="modalTitle" class="font-gaming text-2xl font-black text-white">Урок сорван!</h3>
+                <p id="modalDesc" class="text-sm text-slate-300">Отличная работа!</p>
+            </div>
+            <div id="modalButtons" class="flex flex-col sm:flex-row gap-3 justify-center"></div>
+        </div>
+    </div>
+
+    <script>
+        // ==================== ЗАСТАВКА (ГАРАНТИРОВАННОЕ ЗАКРЫТИЕ) ====================
+        var isSplashVisible = true;
+        var splashHideTimer = null;
+
+        function dismissSplash() {
+            var splash = document.getElementById('splashScreen');
+            if (!splash || !isSplashVisible) return;
+            isSplashVisible = false;
+            splash.classList.add('splash-fading');
+            splash.style.pointerEvents = 'none';
+            if (splashHideTimer) clearTimeout(splashHideTimer);
+            splashHideTimer = setTimeout(function() {
+                splash.style.display = 'none';
+            }, 560);
+        }
+
+        function showSplash() {
+            var splash = document.getElementById('splashScreen');
+            if (!splash) return;
+            if (splashHideTimer) clearTimeout(splashHideTimer);
+            isSplashVisible = true;
+            splash.style.display = 'flex';
+            splash.style.pointerEvents = 'auto';
+            void splash.offsetWidth;
+            splash.classList.remove('splash-fading');
+        }
+
+        (function bindSplashListeners() {
+            var splash = document.getElementById('splashScreen');
+            if (splash) {
+                splash.addEventListener('click', function() { dismissSplash(); });
+                splash.addEventListener('touchstart', function() { dismissSplash(); }, { passive: true });
+            }
+            document.addEventListener('keydown', function(event) {
+                if (isSplashVisible && (event.code === 'Enter' || event.code === 'Space' || event.key === 'Enter' || event.key === ' ')) {
+                    event.preventDefault();
+                    dismissSplash();
+                }
+            });
+        })();
+
+        // ==================== ОСНОВНАЯ ИГРА И 3D-КЛАСС ====================
+        (function() {
+            var STORAGE_KEY = 'xer1ks_game_3d_save_v1';
+
+            var LEVELS = [
+                { id: 1, name: 'Математика', icon: '📐', desc: 'Уравнения и дроби у доски', boardText: ['2x + 5 = 17', 'x = 6', 'D = b² - 4ac', 'S = a · b'] },
+                { id: 2, name: 'Физика', icon: '⚡', desc: 'Законы Ньютона и цепи', boardText: ['F = m · a', 'U = I · R', 'E = mc²', 'v = s / t'] },
+                { id: 3, name: 'История', icon: '📜', desc: 'Даты и конспекты', boardText: ['1812 г.', 'Петр I', 'Конспект §14', 'Без телефонов!'] },
+                { id: 4, name: 'Химия', icon: '🧪', desc: 'Формулы и реакции', boardText: ['H₂O', 'CO₂ ↑', 'NaCl + H₂O', 'Не трогать!'] },
+                { id: 5, name: 'Информатика', icon: '💻', desc: 'Код и алгоритмы', boardText: ['if (x > 0)', 'for (i=0; i<n)', 'xer1ks-game', 'Ctrl + S!'] }
+            ];
+
+            var DIFFICULTY_CONFIG = {
+                easy: {
+                    key: 'easy', label: 'ЛЕГКО',
+                    badgeClass: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40',
+                    chaosGoal: 100, timeBase: 48, timeStep: 2,
+                    stateDurations: { writing: [3300, 5000], peeking: [1100, 1700], looking: [950, 1450] },
+                    suspicionDecay: 7.5, lookingPassiveGain: 8, actionSuspicionMult: 0.85, chaosMult: 0.95
+                },
+                medium: {
+                    key: 'medium', label: 'СРЕДНЕ',
+                    badgeClass: 'bg-amber-500/20 text-amber-300 border-amber-500/40',
+                    chaosGoal: 135, timeBase: 40, timeStep: 2,
+                    stateDurations: { writing: [2000, 3400], peeking: [950, 1450], looking: [1200, 1850] },
+                    suspicionDecay: 4.5, lookingPassiveGain: 15, actionSuspicionMult: 1.25, chaosMult: 0.8
+                },
+                hardcore: {
+                    key: 'hardcore', label: 'ХАРДКОР',
+                    badgeClass: 'bg-red-500/20 text-red-300 border-red-500/40',
+                    chaosGoal: 165, timeBase: 34, timeStep: 1.5,
+                    stateDurations: { writing: [1350, 2300], peeking: [750, 1200], looking: [1250, 1900] },
+                    suspicionDecay: 3.0, lookingPassiveGain: 22, actionSuspicionMult: 1.5, chaosMult: 0.68
+                },
+                ultrahardcore: {
+                    key: 'ultrahardcore', label: 'УЛЬТРА ХАРДКОР',
+                    badgeClass: 'bg-purple-500/25 text-purple-200 border-purple-400/60',
+                    chaosGoal: 220, timeBase: 28, timeStep: 1.2,
+                    stateDurations: { writing: [850, 1550], peeking: [500, 850], looking: [1450, 2250] },
+                    suspicionDecay: 1.2, lookingPassiveGain: 34, actionSuspicionMult: 2.15, chaosMult: 0.52
+                }
+            };
+
+            // 5 действий срыва урока (КД 1.0–2.0 сек, сбалансированный медленный прирост срыва)
+            var ACTIONS = [
+                { id: 'plane', name: 'Запустить самолётик', icon: '✈️', chaos: 3, risk: 7, cooldown: 1.0 },
+                { id: 'cough', name: 'Громко кашлянуть', icon: '😷', chaos: 4, risk: 10, cooldown: 1.2 },
+                { id: 'pen', name: 'Постучать ручкой', icon: '🖊️', chaos: 6, risk: 13, cooldown: 1.5 },
+                { id: 'light', name: 'Мигнуть светом', icon: '💡', chaos: 8, risk: 19, cooldown: 1.8 },
+                { id: 'meme', name: 'Мем на телефоне', icon: '📱', chaos: 10, risk: 25, cooldown: 2.0 }
+            ];
+
+            var saveData = loadSaveData();
+            var currentDiff = 'easy';
+            var currentLevelId = 1;
+            var gameLoopId = null;
+            var teacherTimeoutId = null;
+            var lastFrameTime = 0;
+
+            var gameState = {
+                active: false,
+                chaos: 0,
+                chaosGoal: 100,
+                suspicion: 0,
+                timeLeft: 45,
+                teacherState: 'writing',
+                cooldowns: {}
+            };
+
+            // DOM
+            var appRoot = document.getElementById('appRoot');
+            var menuView = document.getElementById('menuView');
+            var levelsView = document.getElementById('levelsView');
+            var gameView = document.getElementById('gameView');
+            var modalBackdrop = document.getElementById('modalBackdrop');
+
+            // ==================== THREE.JS 3D-КЛАСС ====================
+            var three = {
+                inited: false,
+                scene: null,
+                camera: null,
+                renderer: null,
+                teacherGroup: null,
+                teacherHead: null,
+                teacherLeftArm: null,
+                teacherRightArm: null,
+                teacherBodyMat: null,
+                teacherFaceMat: null,
+                boardMesh: null,
+                ceilingLights: [],
+                lampMats: [],
+                planes: [],
+                particles: [],
+                mouseX: 0,
+                mouseY: 0,
+                shakeTimer: 0,
+                flickerTimer: 0,
+                baseCamPos: { x: 0, y: 2.1, z: 6.2 },
+                clockTime: 0
+            };
+
+            function createChalkboardTexture(lines) {
+                var canvas = document.createElement('canvas');
+                canvas.width = 1024;
+                canvas.height = 512;
+                var ctx = canvas.getContext('2d');
+
+                // Фон школьной доски
+                var grad = ctx.createLinearGradient(0, 0, 1024, 512);
+                grad.addColorStop(0, '#1f4a36');
+                grad.addColorStop(0.5, '#255a41');
+                grad.addColorStop(1, '#1a3f2d');
+                ctx.fillStyle = grad;
+                ctx.fillRect(0, 0, 1024, 512);
+
+                // Лёгкие меловые разводы
+                ctx.fillStyle = 'rgba(255,255,255,0.03)';
+                for (var i = 0; i < 40; i++) {
+                    ctx.fillRect(Math.random() * 1024, Math.random() * 512, 80 + Math.random() * 160, 4 + Math.random() * 10);
+                }
+
+                // Надписи мелом
+                ctx.fillStyle = 'rgba(241, 245, 249, 0.92)';
+                ctx.font = 'bold 46px "Comic Sans MS", "Inter", sans-serif';
+                ctx.fillText('Классная работа', 64, 86);
+
+                ctx.strokeStyle = 'rgba(241, 245, 249, 0.6)';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.moveTo(64, 104);
+                ctx.lineTo(440, 104);
+                ctx.stroke();
+
+                ctx.font = 'bold 42px "Comic Sans MS", "Inter", sans-serif';
+                lines.forEach(function(line, idx) {
+                    var x = idx % 2 === 0 ? 74 : 520;
+                    var y = 190 + Math.floor(idx / 2) * 110;
+                    ctx.fillText(line, x, y);
+                });
+
+                var tex = new THREE.CanvasTexture(canvas);
+                tex.needsUpdate = true;
+                return tex;
+            }
+
+            function init3DClassroom() {
+                if (three.inited || typeof THREE === 'undefined') return;
+                three.inited = true;
+
+                var container = document.getElementById('classroomCanvasContainer');
+                var w = container.clientWidth || window.innerWidth;
+                var h = container.clientHeight || window.innerHeight;
+
+                var scene = new THREE.Scene();
+                scene.background = new THREE.Color(0xc8d9d2);
+                scene.fog = new THREE.Fog(0xd5e2dc, 12, 28);
+
+                var camera = new THREE.PerspectiveCamera(58, w / h, 0.1, 50);
+                camera.position.set(three.baseCamPos.x, three.baseCamPos.y, three.baseCamPos.z);
+                camera.lookAt(0, 1.5, -4);
+
+                var renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+                renderer.setSize(w, h);
+                renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+                renderer.shadowMap.enabled = true;
+                renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+                container.innerHTML = '';
+                container.appendChild(renderer.domElement);
+
+                // Освещение
+                var ambient = new THREE.AmbientLight(0xfffdf6, 0.72);
+                scene.add(ambient);
+
+                var sunLight = new THREE.DirectionalLight(0xfff7e6, 0.85);
+                sunLight.position.set(-7, 5.5, 2);
+                sunLight.castShadow = true;
+                sunLight.shadow.mapSize.width = 1024;
+                sunLight.shadow.mapSize.height = 1024;
+                scene.add(sunLight);
+
+                // Пол (паркет)
+                var floorMat = new THREE.MeshStandardMaterial({ color: 0x8b623c, roughness: 0.78 });
+                var floor = new THREE.Mesh(new THREE.PlaneGeometry(14, 18), floorMat);
+                floor.rotation.x = -Math.PI / 2;
+                floor.receiveShadow = true;
+                scene.add(floor);
+
+                // Потолок
+                var ceilMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.9 });
+                var ceil = new THREE.Mesh(new THREE.PlaneGeometry(14, 18), ceilMat);
+                ceil.rotation.x = Math.PI / 2;
+                ceil.position.y = 5.2;
+                scene.add(ceil);
+
+                // Стены (пастельно-зелёный / бежевый)
+                var wallFrontMat = new THREE.MeshStandardMaterial({ color: 0xcfe0d3, roughness: 0.85 });
+                var wallSideMat = new THREE.MeshStandardMaterial({ color: 0xdce6db, roughness: 0.85 });
+
+                var frontWall = new THREE.Mesh(new THREE.PlaneGeometry(14, 5.2), wallFrontMat);
+                frontWall.position.set(0, 2.6, -6.5);
+                frontWall.receiveShadow = true;
+                scene.add(frontWall);
+
+                var backWall = new THREE.Mesh(new THREE.PlaneGeometry(14, 5.2), wallFrontMat);
+                backWall.position.set(0, 2.6, 10.5);
+                backWall.rotation.y = Math.PI;
+                scene.add(backWall);
+
+                var rightWall = new THREE.Mesh(new THREE.PlaneGeometry(18, 5.2), wallSideMat);
+                rightWall.position.set(7, 2.6, 2);
+                rightWall.rotation.y = -Math.PI / 2;
+                scene.add(rightWall);
+
+                var leftWall = new THREE.Mesh(new THREE.PlaneGeometry(18, 5.2), wallSideMat);
+                leftWall.position.set(-7, 2.6, 2);
+                leftWall.rotation.y = Math.PI / 2;
+                scene.add(leftWall);
+
+                // Большие окна слева с дневным светом
+                var windowGlassMat = new THREE.MeshBasicMaterial({ color: 0xbfe7ff });
+                var frameMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.5 });
+                [-3.2, 0.8, 4.8].forEach(function(wz) {
+                    var glass = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 2.6), windowGlassMat);
+                    glass.position.set(-6.94, 2.8, wz);
+                    glass.rotation.y = Math.PI / 2;
+                    scene.add(glass);
+
+                    var frameTop = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 2.95), frameMat);
+                    frameTop.position.set(-6.92, 4.1, wz);
+                    scene.add(frameTop);
+
+                    var frameBot = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.12, 2.95), frameMat);
+                    frameBot.position.set(-6.88, 1.5, wz);
+                    scene.add(frameBot);
+                });
+
+                // Лампы на потолке
+                three.ceilingLights = [];
+                three.lampMats = [];
+                [-2.8, 2.8].forEach(function(lx) {
+                    [-2.5, 2.5].forEach(function(lz) {
+                        var lampMat = new THREE.MeshStandardMaterial({
+                            color: 0xffffff,
+                            emissive: 0xfff8dc,
+                            emissiveIntensity: 1.0
+                        });
+                        var lampMesh = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.08, 0.45), lampMat);
+                        lampMesh.position.set(lx, 5.12, lz);
+                        scene.add(lampMesh);
+                        three.lampMats.push(lampMat);
+
+                        var pLight = new THREE.PointLight(0xfff5d6, 0.42, 12);
+                        pLight.position.set(lx, 4.6, lz);
+                        scene.add(pLight);
+                        three.ceilingLights.push(pLight);
+                    });
+                });
+
+                // Зелёная школьная доска на передней стене
+                var boardFrame = new THREE.Mesh(
+                    new THREE.BoxGeometry(6.6, 2.7, 0.16),
+                    new THREE.MeshStandardMaterial({ color: 0x5c3d22, roughness: 0.7 })
+                );
+                boardFrame.position.set(0, 2.55, -6.38);
+                scene.add(boardFrame);
+
+                var boardTex = createChalkboardTexture(LEVELS[0].boardText);
+                var boardMesh = new THREE.Mesh(
+                    new THREE.PlaneGeometry(6.2, 2.35),
+                    new THREE.MeshStandardMaterial({ map: boardTex, roughness: 0.85 })
+                );
+                boardMesh.position.set(0, 2.55, -6.28);
+                scene.add(boardMesh);
+                three.boardMesh = boardMesh;
+
+                // Полка для мела и тряпка
+                var tray = new THREE.Mesh(
+                    new THREE.BoxGeometry(4.2, 0.08, 0.24),
+                    new THREE.MeshStandardMaterial({ color: 0x6b4728 })
+                );
+                tray.position.set(0, 1.28, -6.22);
+                scene.add(tray);
+
+                var sponge = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.28, 0.08, 0.14),
+                    new THREE.MeshStandardMaterial({ color: 0xfacc15 })
+                );
+                sponge.position.set(1.1, 1.35, -6.2);
+                scene.add(sponge);
+
+                // Учительский стол и стул
+                var woodMat = new THREE.MeshStandardMaterial({ color: 0x9c6b3f, roughness: 0.7 });
+                var metalMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.4, roughness: 0.6 });
+
+                var tDeskTop = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.1, 1.0), woodMat);
+                tDeskTop.position.set(2.3, 1.0, -4.3);
+                tDeskTop.castShadow = true;
+                scene.add(tDeskTop);
+
+                var tDeskBase = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.95, 0.8), metalMat);
+                tDeskBase.position.set(2.3, 0.48, -4.3);
+                scene.add(tDeskBase);
+
+                // Ряды объёмных 3D-парт со стульями и тетрадями
+                var bookColors = [0x3b82f6, 0xef4444, 0x10b981, 0xf59e0b, 0x8b5cf6];
+                [-2.6, 2.6].forEach(function(dx) {
+                    [-1.6, 0.8, 3.2].forEach(function(dz, rowIdx) {
+                        // Столешница
+                        var top = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.09, 0.95), woodMat);
+                        top.position.set(dx, 0.95, dz);
+                        top.castShadow = true;
+                        top.receiveShadow = true;
+                        scene.add(top);
+
+                        // Ножки
+                        [-1.0, 1.0].forEach(function(lx) {
+                            var leg = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.95, 0.82), metalMat);
+                            leg.position.set(dx + lx, 0.47, dz);
+                            scene.add(leg);
+                        });
+
+                        // Стулья
+                        [-0.6, 0.6].forEach(function(cx) {
+                            var seat = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.06, 0.5), woodMat);
+                            seat.position.set(dx + cx, 0.55, dz + 0.68);
+                            scene.add(seat);
+
+                            var back = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.45, 0.06), woodMat);
+                            back.position.set(dx + cx, 0.82, dz + 0.9);
+                            scene.add(back);
+                        });
+
+                        // Тетрадка/книга на парте
+                        var bookMat = new THREE.MeshStandardMaterial({
+                            color: bookColors[(rowIdx + (dx > 0 ? 2 : 0)) % bookColors.length]
+                        });
+                        var book = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.05, 0.34), bookMat);
+                        book.position.set(dx - 0.5, 1.02, dz - 0.05);
+                        book.rotation.y = (Math.random() - 0.5) * 0.25;
+                        scene.add(book);
+                    });
+                });
+
+                // Перед нами — своя задняя парта
+                var playerDesk = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.12, 1.1), woodMat);
+                playerDesk.position.set(0, 1.05, 4.9);
+                scene.add(playerDesk);
+
+                // Объёмный 3D-учитель
+                var teacherGroup = new THREE.Group();
+                teacherGroup.position.set(0, 0, -5.1);
+
+                var legMat = new THREE.MeshStandardMaterial({ color: 0x1e293b });
+                var leftLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.12, 0.95, 12), legMat);
+                leftLeg.position.set(-0.18, 0.48, 0);
+                teacherGroup.add(leftLeg);
+
+                var rightLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.12, 0.95, 12), legMat);
+                rightLeg.position.set(0.18, 0.48, 0);
+                teacherGroup.add(rightLeg);
+
+                var bodyMat = new THREE.MeshStandardMaterial({ color: 0x334155, emissive: 0x000000, emissiveIntensity: 0 });
+                var torso = new THREE.Mesh(new THREE.BoxGeometry(0.76, 1.05, 0.44), bodyMat);
+                torso.position.set(0, 1.45, 0);
+                torso.castShadow = true;
+                teacherGroup.add(torso);
+
+                var faceMat = new THREE.MeshStandardMaterial({ color: 0xf1c27d, emissive: 0x000000, emissiveIntensity: 0 });
+                var head = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.54, 0.5), faceMat);
+                head.position.set(0, 2.28, 0);
+                head.castShadow = true;
+                teacherGroup.add(head);
+
+                // Волосы
+                var hair = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.56, 0.18, 0.54),
+                    new THREE.MeshStandardMaterial({ color: 0x3b2f2f })
+                );
+                hair.position.set(0, 0.24, -0.02);
+                head.add(hair);
+
+                // Очки (на передней стороне лица +Z в локальных координатах учителя)
+                var glassRimMat = new THREE.MeshStandardMaterial({ color: 0x0f172a });
+                var lensL = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.11, 0.04), glassRimMat);
+                lensL.position.set(-0.12, 0.04, 0.26);
+                head.add(lensL);
+
+                var lensR = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.11, 0.04), glassRimMat);
+                lensR.position.set(0.12, 0.04, 0.26);
+                head.add(lensR);
+
+                // Руки
+                var armGeo = new THREE.BoxGeometry(0.18, 0.8, 0.18);
+                var leftArm = new THREE.Mesh(armGeo, bodyMat);
+                leftArm.position.set(-0.52, 1.5, 0);
+                teacherGroup.add(leftArm);
+
+                var rightArm = new THREE.Mesh(armGeo, bodyMat);
+                rightArm.position.set(0.52, 1.5, 0);
+                teacherGroup.add(rightArm);
+
+                scene.add(teacherGroup);
+
+                three.scene = scene;
+                three.camera = camera;
+                three.renderer = renderer;
+                three.teacherGroup = teacherGroup;
+                three.teacherHead = head;
+                three.teacherLeftArm = leftArm;
+                three.teacherRightArm = rightArm;
+                three.teacherBodyMat = bodyMat;
+                three.teacherFaceMat = faceMat;
+
+                // Параллакс от мыши / тача
+                window.addEventListener('mousemove', function(e) {
+                    three.mouseX = (e.clientX / window.innerWidth) * 2 - 1;
+                    three.mouseY = (e.clientY / window.innerHeight) * 2 - 1;
+                });
+
+                window.addEventListener('resize', function() {
+                    if (!three.inited) return;
+                    var nw = window.innerWidth;
+                    var nh = window.innerHeight;
+                    three.camera.aspect = nw / nh;
+                    three.camera.updateProjectionMatrix();
+                    three.renderer.setSize(nw, nh);
+                });
+            }
+
+            function updateChalkboardForLevel(levelId) {
+                if (!three.inited || !three.boardMesh) return;
+                var level = LEVELS[levelId - 1] || LEVELS[0];
+                if (three.boardMesh.material.map) {
+                    three.boardMesh.material.map.dispose();
+                }
+                three.boardMesh.material.map = createChalkboardTexture(level.boardText);
+                three.boardMesh.material.needsUpdate = true;
+            }
+
+            function spawnPaperPlane3D() {
+                if (!three.inited) return;
+                var geo = new THREE.ConeGeometry(0.18, 0.72, 3);
+                geo.rotateX(-Math.PI / 2);
+                var mat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, side: THREE.DoubleSide });
+                var plane = new THREE.Mesh(geo, mat);
+                plane.position.set((Math.random() - 0.5) * 1.6, 1.5, 4.4);
+                three.scene.add(plane);
+                three.planes.push({
+                    mesh: plane,
+                    vx: (Math.random() - 0.5) * 2.2,
+                    vy: 2.0 + Math.random() * 1.2,
+                    vz: -10.5,
+                    life: 1.6
+                });
+            }
+
+            function spawnConfettiBurst3D(count) {
+                if (!three.inited) return;
+                var colors = [0x38bdf8, 0xfacc15, 0xf87171, 0x4ade80, 0xc084fc, 0xffffff];
+                for (var i = 0; i < count; i++) {
+                    var mat = new THREE.MeshBasicMaterial({
+                        color: colors[Math.floor(Math.random() * colors.length)],
+                        side: THREE.DoubleSide
+                    });
+                    var p = new THREE.Mesh(new THREE.PlaneGeometry(0.14, 0.14), mat);
+                    p.position.set((Math.random() - 0.5) * 3.5, 2.5 + Math.random() * 1.2, 2.0 - Math.random() * 4.5);
+                    three.scene.add(p);
+                    three.particles.push({
+                        mesh: p,
+                        vx: (Math.random() - 0.5) * 3.5,
+                        vy: 1.5 + Math.random() * 2.8,
+                        vz: (Math.random() - 0.5) * 2.5,
+                        life: 1.5 + Math.random() * 0.8
+                    });
+                }
+            }
+
+            function update3DScene(dt) {
+                if (!three.inited) return;
+                three.clockTime += dt;
+
+                // Параллакс камеры + тряска
+                var targetX = three.baseCamPos.x + three.mouseX * 0.55;
+                var targetY = three.baseCamPos.y - three.mouseY * 0.25;
+                three.camera.position.x += (targetX - three.camera.position.x) * Math.min(1, dt * 6);
+                three.camera.position.y += (targetY - three.camera.position.y) * Math.min(1, dt * 6);
+
+                if (three.shakeTimer > 0) {
+                    three.shakeTimer = Math.max(0, three.shakeTimer - dt);
+                    three.camera.position.x += (Math.random() - 0.5) * 0.24;
+                    three.camera.position.y += (Math.random() - 0.5) * 0.24;
+                }
+                three.camera.lookAt(0, 1.55, -4.5);
+
+                // Мигание ламп
+                if (three.flickerTimer > 0) {
+                    three.flickerTimer = Math.max(0, three.flickerTimer - dt);
+                    var on = Math.random() > 0.45;
+                    three.ceilingLights.forEach(function(l) { l.intensity = on ? 0.5 : 0.04; });
+                    three.lampMats.forEach(function(m) { m.emissiveIntensity = on ? 1.0 : 0.05; });
+                } else {
+                    three.ceilingLights.forEach(function(l) { l.intensity = 0.42; });
+                    three.lampMats.forEach(function(m) { m.emissiveIntensity = 1.0; });
+                }
+
+                // Анимация 3D-учителя
+                var t = three.clockTime;
+                if (gameState.teacherState === 'writing') {
+                    // Повёрнут лицом к доске (-Z)
+                    three.teacherGroup.rotation.y += (Math.PI - three.teacherGroup.rotation.y) * Math.min(1, dt * 6);
+                    three.teacherGroup.position.x = Math.sin(t * 1.1) * 1.2;
+                    three.teacherRightArm.rotation.x = -1.1 + Math.sin(t * 9) * 0.35;
+                    three.teacherLeftArm.rotation.x = 0.1;
+                    three.teacherFaceMat.emissive.setHex(0x000000);
+                    three.teacherFaceMat.emissiveIntensity = 0;
+                    three.teacherBodyMat.emissive.setHex(0x000000);
+                    three.teacherBodyMat.emissiveIntensity = 0;
+                } else if (gameState.teacherState === 'peeking') {
+                    // Вполоборота
+                    three.teacherGroup.rotation.y += (Math.PI * 0.45 - three.teacherGroup.rotation.y) * Math.min(1, dt * 7);
+                    three.teacherRightArm.rotation.x = -0.35;
+                    three.teacherLeftArm.rotation.x = -0.35;
+                    three.teacherFaceMat.emissive.setHex(0xd97706);
+                    three.teacherFaceMat.emissiveIntensity = 0.25;
+                } else {
+                    // Смотрит прямо в класс (+Z) и злится
+                    three.teacherGroup.rotation.y += (0 - three.teacherGroup.rotation.y) * Math.min(1, dt * 11);
+                    three.teacherGroup.position.x += Math.sin(t * 35) * 0.03;
+                    three.teacherRightArm.rotation.x = -2.2 + Math.sin(t * 16) * 0.5;
+                    three.teacherLeftArm.rotation.x = -2.2 - Math.sin(t * 16) * 0.5;
+                    three.teacherFaceMat.emissive.setHex(0xef4444);
+                    three.teacherFaceMat.emissiveIntensity = 0.55;
+                    three.teacherBodyMat.emissive.setHex(0x991b1b);
+                    three.teacherBodyMat.emissiveIntensity = 0.25;
+                }
+
+                // Обновление бумажных самолётиков
+                for (var i = three.planes.length - 1; i >= 0; i--) {
+                    var pl = three.planes[i];
+                    pl.life -= dt;
+                    pl.vy -= 3.2 * dt;
+                    pl.mesh.position.x += pl.vx * dt;
+                    pl.mesh.position.y += pl.vy * dt;
+                    pl.mesh.position.z += pl.vz * dt;
+                    pl.mesh.rotation.z += dt * 4;
+                    if (pl.life <= 0 || pl.mesh.position.z < -6.1) {
+                        three.scene.remove(pl.mesh);
+                        three.planes.splice(i, 1);
+                    }
+                }
+
+                // Обновление частиц конфетти
+                for (var j = three.particles.length - 1; j >= 0; j--) {
+                    var pt = three.particles[j];
+                    pt.life -= dt;
+                    pt.vy -= 5.2 * dt;
+                    pt.mesh.position.x += pt.vx * dt;
+                    pt.mesh.position.y += pt.vy * dt;
+                    pt.mesh.position.z += pt.vz * dt;
+                    pt.mesh.rotation.x += dt * 6;
+                    pt.mesh.rotation.y += dt * 5;
+                    if (pt.life <= 0) {
+                        three.scene.remove(pt.mesh);
+                        three.particles.splice(j, 1);
+                    }
+                }
+
+                three.renderer.render(three.scene, three.camera);
+            }
+
+            // ==================== СОХРАНЕНИЕ ====================
+            function defaultSaveData() {
+                return { easy: [], medium: [], hardcore: [], ultrahardcore: [] };
+            }
+
+            function loadSaveData() {
+                try {
+                    var raw = window.localStorage.getItem(STORAGE_KEY);
+                    if (!raw) return defaultSaveData();
+                    var parsed = JSON.parse(raw);
+                    return {
+                        easy: Array.isArray(parsed.easy) ? parsed.easy : [],
+                        medium: Array.isArray(parsed.medium) ? parsed.medium : [],
+                        hardcore: Array.isArray(parsed.hardcore) ? parsed.hardcore : [],
+                        ultrahardcore: Array.isArray(parsed.ultrahardcore) ? parsed.ultrahardcore : []
+                    };
+                } catch (err) {
+                    return defaultSaveData();
+                }
+            }
+
+            function persistSaveData() {
+                try {
+                    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(saveData));
+                } catch (err) {}
+            }
+
+            function showView(view) {
+                if (view === gameView) {
+                    appRoot.classList.add('hidden');
+                    menuView.classList.add('hidden');
+                    levelsView.classList.add('hidden');
+                    gameView.classList.remove('hidden');
+                } else {
+                    gameView.classList.add('hidden');
+                    appRoot.classList.remove('hidden');
+                    menuView.classList.add('hidden');
+                    levelsView.classList.add('hidden');
+                    view.classList.remove('hidden');
+                }
+            }
+
+            function renderMenu() {
+                var easyCount = saveData.easy.length;
+                var mediumCount = saveData.medium.length;
+                var hardcoreCount = saveData.hardcore.length;
+                var ultraCount = saveData.ultrahardcore.length;
+
+                var mediumUnlocked = easyCount >= 5;
+                var hardcoreUnlocked = mediumCount >= 5;
+                var ultraUnlocked = hardcoreCount >= 5;
+
+                document.getElementById('easyProgressBadge').textContent = easyCount + '/5';
+                document.getElementById('easyProgressBar').style.width = ((easyCount / 5) * 100) + '%';
+
+                var mediumBtn = document.getElementById('diffMediumBtn');
+                var mediumPill = document.getElementById('mediumStatusPill');
+                var mediumHint = document.getElementById('mediumActionHint');
+                mediumBtn.disabled = !mediumUnlocked;
+                document.getElementById('mediumProgressBadge').textContent = mediumCount + '/5';
+                document.getElementById('mediumProgressBar').style.width = ((mediumCount / 5) * 100) + '%';
+                if (mediumUnlocked) {
+                    mediumPill.textContent = 'Открыто';
+                    mediumPill.className = 'px-2.5 py-1 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40';
+                    mediumHint.textContent = 'Выбрать уровень →';
+                    mediumHint.className = 'text-xs text-amber-300 font-medium';
+                } else {
+                    mediumPill.textContent = '🔒 Легко: ' + easyCount + '/5';
+                    mediumPill.className = 'px-2.5 py-1 rounded-full text-xs font-bold bg-slate-800 text-slate-300 border border-slate-700';
+                    mediumHint.textContent = 'Пройди ещё ' + (5 - easyCount) + ' ур. на Легко';
+                    mediumHint.className = 'text-xs text-slate-400 font-medium';
+                }
+
+                var hardcoreBtn = document.getElementById('diffHardcoreBtn');
+                var hardcorePill = document.getElementById('hardcoreStatusPill');
+                var hardcoreHint = document.getElementById('hardcoreActionHint');
+                hardcoreBtn.disabled = !hardcoreUnlocked;
+                document.getElementById('hardcoreProgressBadge').textContent = hardcoreCount + '/5';
+                document.getElementById('hardcoreProgressBar').style.width = ((hardcoreCount / 5) * 100) + '%';
+                if (hardcoreUnlocked) {
+                    hardcorePill.textContent = 'Открыто';
+                    hardcorePill.className = 'px-2.5 py-1 rounded-full text-xs font-bold bg-red-500/20 text-red-300 border border-red-500/40';
+                    hardcoreHint.textContent = 'Выбрать уровень →';
+                    hardcoreHint.className = 'text-xs text-red-300 font-medium';
+                } else {
+                    hardcorePill.textContent = '🔒 Средне: ' + mediumCount + '/5';
+                    hardcorePill.className = 'px-2.5 py-1 rounded-full text-xs font-bold bg-slate-800 text-slate-300 border border-slate-700';
+                    hardcoreHint.textContent = 'Пройди ещё ' + (5 - mediumCount) + ' ур. на Средне';
+                    hardcoreHint.className = 'text-xs text-slate-400 font-medium';
+                }
+
+                var ultraContainer = document.getElementById('ultraHardcoreContainer');
+                if (ultraUnlocked) {
+                    ultraContainer.classList.remove('hidden');
+                    ultraContainer.style.display = 'block';
+                    document.getElementById('ultraHardcoreProgressBadge').textContent = ultraCount + '/5';
+                    document.getElementById('ultraHardcoreProgressBar').style.width = ((ultraCount / 5) * 100) + '%';
+                } else {
+                    ultraContainer.classList.add('hidden');
+                    ultraContainer.style.display = 'none';
+                }
+            }
+
+            function openLevels(diffKey) {
+                currentDiff = diffKey;
+                var cfg = DIFFICULTY_CONFIG[diffKey];
+                var badge = document.getElementById('currentDiffBadge');
+                badge.textContent = cfg.label;
+                badge.className = 'font-gaming px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold tracking-wider uppercase border ' + cfg.badgeClass;
+
+                var grid = document.getElementById('levelsGrid');
+                grid.innerHTML = '';
+                var completedList = saveData[diffKey];
+
+                LEVELS.forEach(function(level) {
+                    var isDone = completedList.indexOf(level.id) !== -1;
+                    var btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'relative text-left p-5 rounded-3xl border transition-all flex flex-col justify-between gap-4 cursor-pointer hover:-translate-y-1 ' + (
+                        isDone
+                            ? 'bg-emerald-950/35 border-emerald-500/50 hover:border-emerald-400'
+                            : 'bg-slate-950/80 border-slate-800 hover:border-blue-500/60'
+                    );
+                    btn.innerHTML =
+                        '<div class="flex items-start justify-between gap-2">' +
+                            '<span class="text-3xl">' + level.icon + '</span>' +
+                            '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold ' +
+                                (isDone ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-slate-900 text-slate-400 border border-slate-700') +
+                            '">' + (isDone ? '✓ Пройден' : ('Ур. ' + level.id)) + '</span>' +
+                        '</div>' +
+                        '<div>' +
+                            '<div class="font-gaming text-base font-bold text-white">' + level.id + '. ' + level.name + '</div>' +
+                            '<div class="text-xs text-slate-400 mt-0.5">' + level.desc + '</div>' +
+                        '</div>';
+                    btn.addEventListener('click', function() {
+                        startLevel(diffKey, level.id);
+                    });
+                    grid.appendChild(btn);
+                });
+
+                showView(levelsView);
+            }
+
+            function stopGameLoops() {
+                gameState.active = false;
+                if (gameLoopId) {
+                    cancelAnimationFrame(gameLoopId);
+                    gameLoopId = null;
+                }
+                if (teacherTimeoutId) {
+                    clearTimeout(teacherTimeoutId);
+                    teacherTimeoutId = null;
+                }
+            }
+
+            function randomRange(min, max) {
+                return min + Math.random() * (max - min);
+            }
+
+            function renderActions() {
+                var grid = document.getElementById('actionsGrid');
+                grid.innerHTML = '';
+
+                ACTIONS.forEach(function(action) {
+                    var btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.id = 'action-btn-' + action.id;
+                    btn.className = 'action-btn glass-hud flex flex-col items-start justify-between gap-1.5 p-2.5 sm:p-3 rounded-2xl hover:bg-slate-800/80 hover:border-sky-400/70 text-left cursor-pointer';
+                    btn.innerHTML =
+                        '<div class="w-full flex items-center justify-between gap-1">' +
+                            '<span class="text-xl sm:text-2xl">' + action.icon + '</span>' +
+                            '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-blue-500/20 text-blue-200 border border-blue-400/30">КД ' + action.cooldown.toFixed(1) + 'с</span>' +
+                        '</div>' +
+                        '<div>' +
+                            '<div class="text-[11px] sm:text-xs font-bold text-white leading-tight">' + action.name + '</div>' +
+                            '<div class="text-[10px] text-slate-300 mt-0.5">Срыв +' + action.chaos + ' · Риск ' + action.risk + '</div>' +
+                        '</div>' +
+                        '<div id="cd-overlay-' + action.id + '" class="cooldown-overlay hidden rounded-2xl">' +
+                            '<span id="cd-text-' + action.id + '" class="font-gaming text-sm sm:text-base font-black text-sky-200">1.0с</span>' +
+                            '<div class="w-3/4 h-1.5 mt-1 rounded-full bg-slate-800 overflow-hidden">' +
+                                '<div id="cd-bar-' + action.id + '" class="h-full bg-gradient-to-r from-blue-500 to-sky-300" style="width: 100%"></div>' +
+                            '</div>' +
+                        '</div>';
+                    btn.addEventListener('click', function() {
+                        triggerAction(action);
+                    });
+                    grid.appendChild(btn);
+                });
+            }
+
+            function spawnFloatText(text, colorClass) {
+                var layer = document.getElementById('floatFxLayer');
+                var el = document.createElement('div');
+                el.className = 'float-pop absolute font-gaming text-sm sm:text-lg font-black drop-shadow ' + colorClass;
+                el.style.left = (35 + Math.random() * 30) + '%';
+                el.style.top = '38%';
+                el.textContent = text;
+                layer.appendChild(el);
+                setTimeout(function() {
+                    if (el.parentNode) el.parentNode.removeChild(el);
+                }, 900);
+            }
+
+            function triggerAction(action) {
+                if (!gameState.active) return;
+                if ((gameState.cooldowns[action.id] || 0) > 0) return;
+
+                var cfg = DIFFICULTY_CONFIG[currentDiff];
+                gameState.cooldowns[action.id] = action.cooldown;
+
+                var chaosGain = action.chaos * cfg.chaosMult;
+                var riskMult = 1.0;
+                if (gameState.teacherState === 'writing') riskMult = 0.35;
+                if (gameState.teacherState === 'peeking') riskMult = 1.35;
+                if (gameState.teacherState === 'looking') riskMult = 2.6;
+
+                var suspicionGain = action.risk * cfg.actionSuspicionMult * riskMult;
+                gameState.chaos = Math.min(gameState.chaosGoal, gameState.chaos + chaosGain);
+                gameState.suspicion = Math.min(100, gameState.suspicion + suspicionGain);
+
+                // 3D-эффекты
+                if (action.id === 'plane') spawnPaperPlane3D();
+                if (action.id === 'light') three.flickerTimer = 0.9;
+                if (action.id === 'meme' || action.id === 'cough') spawnConfettiBurst3D(14);
+                three.shakeTimer = gameState.teacherState === 'looking' ? 0.32 : 0.14;
+
+                spawnFloatText('+' + Math.round(chaosGain) + ' срыв', 'text-sky-300');
+                if (gameState.teacherState === 'looking') {
+                    spawnFloatText('ПАЛЕВО +' + Math.round(suspicionGain) + '!', 'text-red-400');
+                }
+
+                updateGameUI();
+                checkEndConditions();
+            }
+
+            function setTeacherState(nextState) {
+                if (!gameState.active) return;
+                gameState.teacherState = nextState;
+
+                var badge = document.getElementById('teacherStatusBadge');
+                var emoji = document.getElementById('teacherStatusEmoji');
+                var text = document.getElementById('teacherStatusText');
+
+                if (nextState === 'writing') {
+                    emoji.textContent = '🧑‍🏫';
+                    text.textContent = 'Пишет у доски';
+                    text.className = 'font-gaming text-xs sm:text-sm font-bold text-emerald-300 uppercase tracking-wide';
+                    badge.className = 'glass-hud rounded-2xl px-3.5 py-2 flex items-center gap-2 border-emerald-400/50';
+                } else if (nextState === 'peeking') {
+                    emoji.textContent = '🧐';
+                    text.textContent = 'Оглядывается!';
+                    text.className = 'font-gaming text-xs sm:text-sm font-bold text-amber-300 uppercase tracking-wide';
+                    badge.className = 'glass-hud rounded-2xl px-3.5 py-2 flex items-center gap-2 border-amber-400/60';
+                } else {
+                    emoji.textContent = '😡';
+                    text.textContent = 'Смотрит в класс!';
+                    text.className = 'font-gaming text-xs sm:text-sm font-bold text-red-300 uppercase tracking-wide';
+                    badge.className = 'glass-hud rounded-2xl px-3.5 py-2 flex items-center gap-2 border-red-500/80';
+                }
+
+                var cfg = DIFFICULTY_CONFIG[currentDiff];
+                var range = cfg.stateDurations[nextState];
+                var delay = randomRange(range[0], range[1]);
+
+                teacherTimeoutId = setTimeout(function() {
+                    if (!gameState.active) return;
+                    if (nextState === 'writing') {
+                        setTeacherState('peeking');
+                    } else if (nextState === 'peeking') {
+                        var lookChance = currentDiff === 'ultrahardcore' ? 0.96 : (currentDiff === 'hardcore' ? 0.88 : (currentDiff === 'medium' ? 0.78 : 0.65));
+                        setTeacherState(Math.random() < lookChance ? 'looking' : 'writing');
+                    } else {
+                        setTeacherState('writing');
+                    }
+                }, delay);
+            }
+
+            function updateGameUI() {
+                var chaosPct = Math.min(100, Math.round((gameState.chaos / gameState.chaosGoal) * 100));
+                var suspPct = Math.min(100, Math.round(gameState.suspicion));
+
+                document.getElementById('chaosValueText').textContent = chaosPct + '%';
+                document.getElementById('chaosBar').style.width = chaosPct + '%';
+                document.getElementById('suspicionValueText').textContent = suspPct + '%';
+                document.getElementById('suspicionBar').style.width = suspPct + '%';
+                document.getElementById('timerDisplay').textContent = Math.max(0, gameState.timeLeft).toFixed(1);
+
+                ACTIONS.forEach(function(action) {
+                    var remaining = gameState.cooldowns[action.id] || 0;
+                    var btn = document.getElementById('action-btn-' + action.id);
+                    var overlay = document.getElementById('cd-overlay-' + action.id);
+                    var cdText = document.getElementById('cd-text-' + action.id);
+                    var cdBar = document.getElementById('cd-bar-' + action.id);
+                    if (!btn || !overlay || !cdText || !cdBar) return;
+
+                    if (remaining > 0) {
+                        btn.disabled = true;
+                        overlay.classList.remove('hidden');
+                        cdText.textContent = remaining.toFixed(1) + 'с';
+                        cdBar.style.width = Math.max(0, Math.min(100, (remaining / action.cooldown) * 100)) + '%';
+                    } else {
+                        btn.disabled = false;
+                        overlay.classList.add('hidden');
+                    }
+                });
+            }
+
+            function showModal(icon, title, desc, buttons) {
+                document.getElementById('modalIcon').textContent = icon;
+                document.getElementById('modalTitle').textContent = title;
+                document.getElementById('modalDesc').textContent = desc;
+                var container = document.getElementById('modalButtons');
+                container.innerHTML = '';
+
+                buttons.forEach(function(b) {
+                    var el = document.createElement('button');
+                    el.type = 'button';
+                    el.textContent = b.label;
+                    el.className = b.className;
+                    el.addEventListener('click', function() {
+                        modalBackdrop.classList.add('hidden');
+                        b.onClick();
+                    });
+                    container.appendChild(el);
+                });
+
+                modalBackdrop.classList.remove('hidden');
+            }
+
+            function checkEndConditions() {
+                if (!gameState.active) return;
+
+                if (gameState.chaos >= gameState.chaosGoal) {
+                    stopGameLoops();
+                    spawnConfettiBurst3D(35);
+                    var list = saveData[currentDiff];
+                    if (list.indexOf(currentLevelId) === -1) {
+                        list.push(currentLevelId);
+                        persistSaveData();
+                    }
+
+                    var hasNext = currentLevelId < 5;
+                    var justUnlockedUltra = currentDiff === 'hardcore' && saveData.hardcore.length === 5;
+                    var extraText = justUnlockedUltra
+                        ? ' Ты прошёл все 5 уровней на ХАРДКОРЕ и открыл секретный космический «УЛЬТРА ХАРДКОР»!'
+                        : '';
+
+                    showModal(
+                        '🎉',
+                        'Урок сорван!',
+                        'Уровень ' + currentLevelId + ' на сложности «' + DIFFICULTY_CONFIG[currentDiff].label + '» пройден!' + extraText,
+                        [
+                            hasNext ? {
+                                label: 'Следующий уровень →',
+                                className: 'px-5 py-3 rounded-2xl font-semibold bg-blue-600 hover:bg-blue-500 text-white cursor-pointer',
+                                onClick: function() { startLevel(currentDiff, currentLevelId + 1); }
+                            } : {
+                                label: 'В главное меню',
+                                className: 'px-5 py-3 rounded-2xl font-semibold bg-blue-600 hover:bg-blue-500 text-white cursor-pointer',
+                                onClick: function() { renderMenu(); showView(menuView); }
+                            },
+                            {
+                                label: 'К списку уровней',
+                                className: 'px-5 py-3 rounded-2xl font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 cursor-pointer',
+                                onClick: function() { openLevels(currentDiff); }
+                            }
+                        ]
+                    );
+                } else if (gameState.suspicion >= 100) {
+                    stopGameLoops();
+                    showModal(
+                        '🚨',
+                        'Тебя выгнали из класса!',
+                        'Учитель заметил, что ты срываешь урок.',
+                        [
+                            {
+                                label: 'Повторить уровень',
+                                className: 'px-5 py-3 rounded-2xl font-semibold bg-blue-600 hover:bg-blue-500 text-white cursor-pointer',
+                                onClick: function() { startLevel(currentDiff, currentLevelId); }
+                            },
+                            {
+                                label: 'К списку уровней',
+                                className: 'px-5 py-3 rounded-2xl font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 cursor-pointer',
+                                onClick: function() { openLevels(currentDiff); }
+                            }
+                        ]
+                    );
+                } else if (gameState.timeLeft <= 0) {
+                    stopGameLoops();
+                    showModal(
+                        '⏰',
+                        'Время вышло!',
+                        'Звонок прозвенел раньше, чем ты успел сорвать урок.',
+                        [
+                            {
+                                label: 'Повторить уровень',
+                                className: 'px-5 py-3 rounded-2xl font-semibold bg-blue-600 hover:bg-blue-500 text-white cursor-pointer',
+                                onClick: function() { startLevel(currentDiff, currentLevelId); }
+                            },
+                            {
+                                label: 'К списку уровней',
+                                className: 'px-5 py-3 rounded-2xl font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 cursor-pointer',
+                                onClick: function() { openLevels(currentDiff); }
+                            }
+                        ]
+                    );
+                }
+            }
+
+            function gameLoop(timestamp) {
+                if (!gameState.active) return;
+                var dt = Math.min(0.1, (timestamp - lastFrameTime) / 1000);
+                lastFrameTime = timestamp;
+
+                var cfg = DIFFICULTY_CONFIG[currentDiff];
+                gameState.timeLeft = Math.max(0, gameState.timeLeft - dt);
+
+                if (gameState.teacherState === 'looking') {
+                    gameState.suspicion = Math.min(100, gameState.suspicion + cfg.lookingPassiveGain * dt);
+                } else {
+                    gameState.suspicion = Math.max(0, gameState.suspicion - cfg.suspicionDecay * dt);
+                }
+
+                ACTIONS.forEach(function(action) {
+                    if (gameState.cooldowns[action.id] > 0) {
+                        gameState.cooldowns[action.id] = Math.max(0, gameState.cooldowns[action.id] - dt);
+                    }
+                });
+
+                update3DScene(dt);
+                updateGameUI();
+                checkEndConditions();
+
+                if (gameState.active) {
+                    gameLoopId = requestAnimationFrame(gameLoop);
+                }
+            }
+
+            function startLevel(diffKey, levelId) {
+                stopGameLoops();
+                currentDiff = diffKey;
+                currentLevelId = levelId;
+
+                var cfg = DIFFICULTY_CONFIG[diffKey];
+                var level = LEVELS[levelId - 1] || LEVELS[0];
+
+                gameState = {
+                    active: true,
+                    chaos: 0,
+                    chaosGoal: cfg.chaosGoal,
+                    suspicion: 0,
+                    timeLeft: Math.max(18, cfg.timeBase - (levelId - 1) * cfg.timeStep),
+                    teacherState: 'writing',
+                    cooldowns: {}
+                };
+
+                document.getElementById('gameLevelTitle').textContent = level.id + '. ' + level.name + ' ' + level.icon;
+                document.getElementById('gameDiffLabel').textContent = 'Сложность: ' + cfg.label;
+
+                renderActions();
+                showView(gameView);
+
+                init3DClassroom();
+                updateChalkboardForLevel(levelId);
+                setTeacherState('writing');
+                updateGameUI();
+
+                lastFrameTime = performance.now();
+                gameLoopId = requestAnimationFrame(gameLoop);
+            }
+
+            // Кнопки навигации
+            document.getElementById('replaySplashBtn').addEventListener('click', showSplash);
+            document.getElementById('homeLogoBtn').addEventListener('click', function() {
+                stopGameLoops();
+                renderMenu();
+                showView(menuView);
+            });
+            document.getElementById('backToMenuBtn').addEventListener('click', function() {
+                renderMenu();
+                showView(menuView);
+            });
+            document.getElementById('resetProgressBtn').addEventListener('click', function() {
+                showModal(
+                    '⚠️',
+                    'Сбросить прогресс?',
+                    'Все пройденные уровни будут очищены.',
+                    [
+                        {
+                            label: 'Да, сбросить',
+                            className: 'px-5 py-3 rounded-2xl font-semibold bg-red-600 hover:bg-red-500 text-white cursor-pointer',
+                            onClick: function() {
+                                stopGameLoops();
+                                saveData = defaultSaveData();
+                                persistSaveData();
+                                renderMenu();
+                                showView(menuView);
+                            }
+                        },
+                        {
+                            label: 'Отмена',
+                            className: 'px-5 py-3 rounded-2xl font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 cursor-pointer',
+                            onClick: function() {}
+                        }
+                    ]
+                );
+            });
+
+            document.getElementById('diffEasyBtn').addEventListener('click', function() { openLevels('easy'); });
+            document.getElementById('diffMediumBtn').addEventListener('click', function() { if (saveData.easy.length >= 5) openLevels('medium'); });
+            document.getElementById('diffHardcoreBtn').addEventListener('click', function() { if (saveData.medium.length >= 5) openLevels('hardcore'); });
+            document.getElementById('diffUltraHardcoreBtn').addEventListener('click', function() { if (saveData.hardcore.length >= 5) openLevels('ultrahardcore'); });
+
+            document.getElementById('exitGameBtn').addEventListener('click', function() {
+                stopGameLoops();
+                openLevels(currentDiff);
+            });
+            document.getElementById('restartGameBtn').addEventListener('click', function() {
+                startLevel(currentDiff, currentLevelId);
+            });
+
+            renderMenu();
+            showView(menuView);
+        })();
+    </script>
+</body>
+</html>
